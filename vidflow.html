@@ -1,0 +1,1772 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidFlow — Video Editor Dashboard</title>
+  <meta name="description" content="Manage your video editing clients, projects, and deadlines in one place." />
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d14;
+  --surface: #16161f;
+  --surface2: #1e1e2e;
+  --surface3: #252538;
+  --border: #2a2a3d;
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --accent-glow: rgba(124,92,252,0.2);
+  --text: #e2e2f0;
+  --text-muted: #8888a8;
+  --text-dim: #55556a;
+  --green: #22c55e;
+  --yellow: #f59e0b;
+  --blue: #3b82f6;
+  --red: #ef4444;
+  --sidebar-w: 240px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+html, body { height: 100%; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ---- AUTH ---- */
+#auth-screen {
+  display: flex; align-items: center; justify-content: center;
+  height: 100vh;
+  background: radial-gradient(ellipse at 50% 0%, rgba(124,92,252,0.15) 0%, transparent 70%);
+}
+.auth-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 40px;
+  width: 380px;
+  box-shadow: var(--shadow), 0 0 60px rgba(124,92,252,0.1);
+}
+.auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+.auth-logo .logo-icon {
+  width: 40px; height: 40px; background: var(--accent);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.auth-logo h1 { font-size: 20px; font-weight: 700; }
+.auth-logo span { color: var(--accent2); }
+.auth-tabs { display: flex; gap: 4px; margin-bottom: 28px; background: var(--bg); border-radius: var(--radius-sm); padding: 4px; }
+.auth-tab {
+  flex: 1; padding: 8px; border: none; background: transparent;
+  color: var(--text-muted); cursor: pointer; border-radius: 6px; font-size: 14px; font-weight: 500; transition: all .2s;
+}
+.auth-tab.active { background: var(--surface2); color: var(--text); }
+.auth-box h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.auth-box p { color: var(--text-muted); margin-bottom: 24px; font-size: 13px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%; padding: 10px 14px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text); font-family: inherit; font-size: 14px;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-group select option { background: var(--surface2); }
+.btn {
+  padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+  cursor: pointer; border: none; transition: all .2s; display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary {
+  background: var(--accent); color: #fff;
+  box-shadow: 0 4px 15px rgba(124,92,252,0.4);
+}
+.btn-primary:hover { background: #6944e8; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,92,252,0.5); }
+.btn-secondary { background: var(--surface3); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-full { width: 100%; justify-content: center; padding: 12px; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.auth-error { color: var(--red); font-size: 13px; margin-bottom: 12px; padding: 8px 12px; background: rgba(239,68,68,0.1); border-radius: 6px; border: 1px solid rgba(239,68,68,0.2); }
+
+/* ---- APP LAYOUT ---- */
+#app-screen { display: flex; height: 100vh; overflow: hidden; }
+#app-screen.hidden, #auth-screen.hidden { display: none; }
+
+/* ---- SIDEBAR ---- */
+.sidebar {
+  width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; flex-shrink: 0; padding: 20px 12px;
+}
+.sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 24px; }
+.sidebar-logo .logo-icon {
+  width: 34px; height: 34px; background: var(--accent); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.sidebar-logo h2 { font-size: 15px; font-weight: 700; }
+.sidebar-logo h2 span { color: var(--accent2); }
+.sidebar-section { font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; padding: 0 12px; margin-bottom: 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  color: var(--text-muted); font-weight: 500; transition: all .2s; margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent2); border-color: rgba(124,92,252,0.3); }
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-spacer { flex: 1; }
+.sidebar-user {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px;
+}
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+}
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 11px; color: var(--text-muted); }
+.logout-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 2px; transition: color .2s; }
+.logout-btn:hover { color: var(--red); }
+
+/* ---- MAIN CONTENT ---- */
+.main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.page { padding: 32px; display: none; flex-direction: column; gap: 24px; }
+.page.active { display: flex; }
+.page-header { display: flex; align-items: center; justify-content: space-between; }
+.page-header h1 { font-size: 24px; font-weight: 700; }
+.page-header p { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+
+/* ---- CARDS ---- */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+}
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+  position: relative; overflow: hidden; transition: transform .2s, border-color .2s;
+}
+.stat-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent);
+}
+.stat-card.green::before { background: var(--green); }
+.stat-card.yellow::before { background: var(--yellow); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.stat-value { font-size: 32px; font-weight: 700; margin: 8px 0 4px; }
+.stat-sub { font-size: 12px; color: var(--text-muted); }
+.stat-icon { position: absolute; right: 16px; top: 16px; font-size: 28px; opacity: 0.15; }
+
+/* ---- TWO-COL LAYOUT ---- */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* ---- DEADLINE LIST ---- */
+.deadline-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.deadline-item:last-child { border-bottom: none; }
+.deadline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.deadline-dot.urgent { background: var(--red); }
+.deadline-dot.soon { background: var(--yellow); }
+.deadline-info { flex: 1; }
+.deadline-title { font-weight: 500; font-size: 13px; }
+.deadline-meta { font-size: 12px; color: var(--text-muted); }
+.deadline-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+
+/* ---- BADGES ---- */
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-pending { background: rgba(245,158,11,0.15); color: var(--yellow); }
+.badge-editing { background: rgba(59,130,246,0.15); color: var(--blue); }
+.badge-delivered { background: rgba(34,197,94,0.15); color: var(--green); }
+.badge-purple { background: var(--accent-glow); color: var(--accent2); }
+
+/* ---- CLIENT GRID ---- */
+.clients-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.client-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px; cursor: pointer; transition: all .2s; position: relative; overflow: hidden;
+}
+.client-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+.client-avatar {
+  width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #a78bfa);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; margin-bottom: 12px;
+}
+.client-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.client-email { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.client-stats { display: flex; gap: 12px; }
+.client-stat { font-size: 12px; color: var(--text-muted); }
+.client-stat strong { color: var(--text); }
+.client-actions { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
+.client-card:hover .client-actions { opacity: 1; }
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface2); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--text-muted); transition: all .2s;
+}
+.icon-btn:hover { background: var(--surface3); color: var(--text); }
+.icon-btn.delete:hover { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.3); }
+
+/* ---- PROJECTS TABLE ---- */
+.filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filter-bar input, .filter-bar select {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); padding: 8px 12px; font-size: 13px; font-family: inherit; outline: none; transition: border-color .2s;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: var(--accent); }
+.filter-bar input { flex: 1; min-width: 180px; }
+.projects-list { display: flex; flex-direction: column; gap: 10px; }
+.project-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 20px; display: flex; align-items: center; gap: 16px;
+  transition: all .2s; cursor: pointer;
+}
+.project-card:hover { border-color: var(--accent); transform: translateX(4px); }
+.project-info { flex: 1; }
+.project-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.project-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.project-meta a { color: var(--accent2); text-decoration: none; }
+.project-meta a:hover { text-decoration: underline; }
+.project-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ---- CALENDAR ---- */
+.cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.cal-nav { display: flex; gap: 8px; align-items: center; }
+.cal-nav button {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  width: 34px; height: 34px; border-radius: var(--radius-sm); cursor: pointer; font-size: 16px; transition: all .2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.cal-nav button:hover { background: var(--surface3); border-color: var(--accent); }
+.cal-month { font-size: 20px; font-weight: 700; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-day-header {
+  text-align: center; font-size: 11px; font-weight: 600; color: var(--text-dim);
+  text-transform: uppercase; padding: 8px 0;
+}
+.cal-day {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  min-height: 80px; padding: 8px; cursor: pointer; transition: all .2s; position: relative;
+}
+.cal-day:hover { border-color: var(--accent); background: var(--surface2); }
+.cal-day.other-month { opacity: 0.35; }
+.cal-day.today { border-color: var(--accent); background: var(--accent-glow); }
+.cal-day-num { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.cal-day.today .cal-day-num { color: var(--accent2); }
+.cal-event {
+  font-size: 10px; padding: 2px 5px; border-radius: 4px; margin-bottom: 2px;
+  background: var(--accent-glow); color: var(--accent2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-event.urgent { background: rgba(239,68,68,0.15); color: var(--red); }
+
+/* ---- MODAL ---- */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+  animation: fadeIn .15s ease;
+}
+.modal-overlay.hidden { display: none; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 28px; width: 520px; max-width: 95vw; max-height: 90vh;
+  overflow-y: auto; box-shadow: var(--shadow); animation: slideUp .2s ease;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.modal-header h2 { font-size: 18px; font-weight: 700; }
+.modal-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px; padding: 2px; transition: color .2s; }
+.modal-close:hover { color: var(--text); }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+/* ---- EMPTY STATE ---- */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.empty-state p { font-size: 13px; }
+
+/* ---- SECTION TITLE ---- */
+.section-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.section-title span { font-size: 11px; background: var(--accent-glow); color: var(--accent2); padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+
+/* ---- TOAST ---- */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 12px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow); z-index: 9999; opacity: 0; transform: translateY(10px);
+  transition: all .3s ease; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.success { border-color: var(--green); }
+#toast.error { border-color: var(--red); }
+
+/* ---- ANIMATIONS ---- */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---- CLIENT DETAIL BREADCRUMB ---- */
+.breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+.breadcrumb a { color: var(--accent2); cursor: pointer; }
+.breadcrumb a:hover { text-decoration: underline; }
+
+/* ---- CLIENT PORTAL ---- */
+#client-portal-screen {
+  display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  background: var(--bg);
+}
+#client-portal-screen.hidden { display: none; }
+
+.cp-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px; background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cp-logo { display: flex; align-items: center; gap: 12px; }
+.cp-logo h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.cp-logo h2 span:first-child { color: var(--accent2); }
+.cp-badge {
+  font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+  background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3);
+}
+.cp-user { display: flex; align-items: center; gap: 10px; }
+
+.cp-body { display: flex; flex: 1; overflow: hidden; }
+
+.cp-sidebar {
+  width: 220px; background: var(--surface); border-right: 1px solid var(--border);
+  padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+}
+.cp-nav-item {
+  padding: 10px 14px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 500;
+  color: var(--text-muted); transition: all .2s; border: 1px solid transparent;
+}
+.cp-nav-item:hover { background: var(--surface2); color: var(--text); }
+.cp-nav-item.active { background: var(--accent-glow); color: var(--accent2); border-color: rgba(124,92,252,0.3); }
+
+.cp-main { flex: 1; overflow-y: auto; }
+.cp-page { padding: 32px; display: none; flex-direction: column; gap: 24px; }
+.cp-page.active { display: flex; }
+
+/* project-request badge in client portal */
+.cp-request-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  background: rgba(124,92,252,0.15); color: var(--accent2); border: 1px solid rgba(124,92,252,0.3);
+}
+
+/* ---- DRIVE LINK ---- */
+.drive-link-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3);
+  color: #60a5fa; border-radius: 6px; padding: 3px 10px; font-size: 12px; text-decoration: none;
+}
+.drive-link-badge:hover { background: rgba(59,130,246,0.2); }
+
+/* ---- CHAT ---- */
+.chat-layout {
+  display: flex; gap: 0; height: calc(100vh - 180px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+}
+.chat-sidebar {
+  width: 240px; flex-shrink: 0; border-right: 1px solid var(--border);
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.chat-client-item {
+  padding: 14px 16px; cursor: pointer; border-bottom: 1px solid var(--border);
+  transition: background .15s; display: flex; align-items: center; gap: 10px; position: relative;
+}
+.chat-client-item:hover { background: var(--surface2); }
+.chat-client-item.active { background: var(--accent-glow); }
+.chat-client-item .client-avatar { width: 36px; height: 36px; border-radius: 50%; font-size: 14px; margin-bottom: 0; flex-shrink: 0; }
+.chat-client-info { flex: 1; min-width: 0; }
+.chat-client-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-client-preview { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-unread-badge {
+  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+  border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.cp-chat-area {
+  height: calc(100vh - 220px); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+}
+.chat-empty-state {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--text-muted); gap: 8px;
+}
+.chat-empty-state .empty-icon { font-size: 48px; opacity: 0.3; }
+.chat-empty-state h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+.chat-header {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; background: var(--surface); flex-shrink: 0;
+}
+.chat-header .client-avatar { width: 32px; height: 32px; border-radius: 50%; font-size: 13px; margin-bottom: 0; }
+.chat-header-name { font-size: 14px; font-weight: 700; }
+.chat-header-status { font-size: 11px; color: var(--green); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.chat-bubble-wrap { display: flex; flex-direction: column; max-width: 70%; }
+.chat-bubble-wrap.me { align-self: flex-end; align-items: flex-end; }
+.chat-bubble-wrap.them { align-self: flex-start; align-items: flex-start; }
+.chat-sender { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; font-weight: 600; }
+.chat-bubble { padding: 9px 14px; border-radius: 16px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+.chat-bubble-wrap.me .chat-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.chat-bubble-wrap.them .chat-bubble { background: var(--surface3); color: var(--text); border-bottom-left-radius: 4px; border: 1px solid var(--border); }
+.chat-time { font-size: 10px; color: var(--text-dim); margin-top: 3px; }
+.chat-input-bar { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+.chat-input-bar input {
+  flex: 1; padding: 9px 14px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; color: var(--text); font-family: inherit; font-size: 13px; outline: none; transition: border-color .2s;
+}
+.chat-input-bar input:focus { border-color: var(--accent); }
+.chat-date-divider {
+  text-align: center; font-size: 11px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 8px; margin: 4px 0;
+}
+.chat-date-divider::before, .chat-date-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ---- IMAGE ATTACH BUTTON ---- */
+.btn-img-attach {
+  background: var(--surface3); border: 1px solid var(--border); border-radius: 8px;
+  width: 36px; height: 36px; cursor: pointer; font-size: 16px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.btn-img-attach:hover { background: var(--accent-glow); border-color: var(--accent); }
+.chat-img-bubble { max-width: 220px; border-radius: 10px; cursor: pointer; display: block; margin-top: 4px; border: 2px solid rgba(124,92,252,0.3); }
+.chat-img-bubble:hover { opacity: 0.9; }
+
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<!-- ========== AUTH SCREEN ========== -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">🎬</div>
+      <h1>Vid<span>Flow</span></h1>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Sign In</button>
+      <button class="auth-tab" data-tab="register">Create Account</button>
+    </div>
+
+    <!-- Login -->
+    <div id="login-wrap">
+      <h2>Welcome back</h2>
+      <p>Sign in to your editor dashboard</p>
+      <div id="login-error" class="auth-error" style="display:none"></div>
+      <form onsubmit="return false" id="login-form-el">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="login-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="login-pass" type="password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In →</button>
+      </form>
+    </div>
+
+    <!-- Register -->
+    <div id="register-wrap" class="hidden">
+      <h2>Create account</h2>
+      <p>Start managing your projects today</p>
+      <div id="register-error" class="auth-error" style="display:none"></div>
+      <form onsubmit="return false" id="register-form-el">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input id="reg-name" type="text" placeholder="Your name" required />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input id="reg-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="reg-pass" type="password" placeholder="Choose a password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Account →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ========== APP SCREEN ========== -->
+<div id="app-screen" class="hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎬</div>
+      <h2>Vid<span>Flow</span></h2>
+    </div>
+
+    <div class="sidebar-section" style="margin-bottom:8px">Menu</div>
+    <nav>
+      <div class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="clients">
+        <span class="nav-icon">👥</span> Clients
+      </div>
+      <div class="nav-item" data-page="projects">
+        <span class="nav-icon">🎬</span> Projects
+      </div>
+      <div class="nav-item" data-page="calendar">
+        <span class="nav-icon">📅</span> Calendar
+      </div>
+      <div class="nav-item" data-page="chat">
+        <span class="nav-icon">💬</span> Chat
+        <span class="chat-unread-badge" id="chat-unread-badge" style="display:none"></span>
+      </div>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-avatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Editor</div>
+        <div class="user-role" id="user-email">editor@email.com</div>
+      </div>
+      <button class="logout-btn" id="logout-btn" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- === DASHBOARD PAGE === -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Welcome back! Here's what's happening.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Clients</div>
+          <div class="stat-value" id="stat-clients">0</div>
+          <div class="stat-sub">Active Relationships</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">🎬</div>
+          <div class="stat-label">Total Projects</div>
+          <div class="stat-value" id="stat-projects">0</div>
+          <div class="stat-sub">All Time</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value" id="stat-editing">0</div>
+          <div class="stat-sub"><span id="stat-pending">0</span> Pending</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Delivered</div>
+          <div class="stat-value" id="stat-delivered">0</div>
+          <div class="stat-sub">Completed</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title">⏰ Upcoming Deadlines</div>
+          <div id="upcoming-deadlines"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">🚀 Quick Actions</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+            <button class="btn btn-primary" onclick="navigateTo('clients');setTimeout(()=>document.getElementById('add-client-btn').click(),100)">➕ Add New Client</button>
+            <button class="btn btn-secondary" onclick="navigateTo('projects');setTimeout(()=>document.getElementById('add-project-btn').click(),100)">🎬 Create New Project</button>
+            <button class="btn btn-secondary" onclick="navigateTo('calendar')">📅 View Calendar</button>
+          </div>
+          <div style="margin-top:24px">
+            <div class="section-title">📌 Status Overview</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="badge badge-pending">Pending</span>
+                <span id="stat-pending-2" style="font-weight:700">0</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="badge badge-editing">Editing</span>
+                <span id="stat-editing-2" style="font-weight:700">0</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="badge badge-delivered">Delivered</span>
+                <span id="stat-delivered-2" style="font-weight:700">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- === CLIENTS PAGE === -->
+    <div class="page" id="page-clients">
+      <div class="page-header">
+        <div>
+          <h1>Clients</h1>
+          <p>Manage all your clients in one place</p>
+        </div>
+        <button class="btn btn-primary" id="add-client-btn">➕ Add Client</button>
+      </div>
+      <div class="clients-grid" id="clients-grid"></div>
+    </div>
+
+    <!-- === PROJECTS PAGE === -->
+    <div class="page" id="page-projects">
+      <div class="breadcrumb" id="proj-breadcrumb" style="display:none"></div>
+      <div class="page-header">
+        <div>
+          <h1>Projects</h1>
+          <p>Track all your video projects and deadlines</p>
+        </div>
+        <button class="btn btn-primary" id="add-project-btn">➕ Add Project</button>
+      </div>
+      <div class="filter-bar">
+        <input id="proj-search" type="text" placeholder="🔍  Search projects..." />
+        <select id="proj-status-filter">
+          <option value="">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Editing">Editing</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+        <select id="proj-client-filter">
+          <option value="">All Clients</option>
+        </select>
+      </div>
+      <div class="projects-list" id="projects-list"></div>
+    </div>
+
+    <!-- === CALENDAR PAGE === -->
+    <div class="page" id="page-calendar">
+      <div class="page-header">
+        <div>
+          <h1>Calendar</h1>
+          <p>View your project deadlines on a calendar</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cal-header">
+          <div class="cal-nav">
+            <button id="cal-prev">‹</button>
+            <span class="cal-month" id="cal-month-label">March 2026</span>
+            <button id="cal-next">›</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="cal-today">Today</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-day-header">Sun</div>
+          <div class="cal-day-header">Mon</div>
+          <div class="cal-day-header">Tue</div>
+          <div class="cal-day-header">Wed</div>
+          <div class="cal-day-header">Thu</div>
+          <div class="cal-day-header">Fri</div>
+          <div class="cal-day-header">Sat</div>
+          <div id="cal-grid-body" style="display:contents"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- === CHAT PAGE === -->
+    <div class="page" id="page-chat">
+      <div class="page-header">
+        <div>
+          <h1>Chat</h1>
+          <p>Message your clients directly</p>
+        </div>
+      </div>
+      <div class="chat-layout">
+        <!-- Client list -->
+        <div class="chat-sidebar" id="chat-client-list"></div>
+        <!-- Message area -->
+        <div class="chat-area" id="chat-area">
+          <div class="chat-empty-state" id="chat-empty-state">
+            <div class="empty-icon">💬</div>
+            <h3>Select a client to start chatting</h3>
+            <p>Pick a client from the left panel</p>
+          </div>
+          <div id="chat-active" style="display:none;height:100%;display:none;flex-direction:column">
+            <div class="chat-header" id="chat-header"></div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-bar">
+              <input id="chat-img-input" type="file" accept="image/*" style="display:none" />
+              <button class="btn-img-attach" onclick="document.getElementById('chat-img-input').click()" title="Send Image">🖼️</button>
+              <input id="chat-input" type="text" placeholder="Type a message..." />
+              <button id="chat-send-btn" class="btn btn-primary btn-sm">Send ➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ========== CLIENT MODAL ========== -->
+<div class="modal-overlay hidden" id="client-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="client-modal-title">Add Client</h2>
+      <button class="modal-close" id="close-client-modal">✕</button>
+    </div>
+    <form id="client-form">
+      <div class="form-group">
+        <label>Client Name *</label>
+        <input id="client-name-inp" type="text" placeholder="e.g. John Smith" required />
+      </div>
+      <div class="form-group">
+        <label>Email (Client's Login ID) *</label>
+        <input id="client-email-inp" type="email" placeholder="client@email.com" required />
+      </div>
+      <div class="form-group">
+        <label>Portal Password <span style="color:var(--accent2);font-size:11px">(Client uses this to log in)</span></label>
+        <input id="client-portal-pass-inp" type="text" placeholder="Set a password for client portal" />
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input id="client-phone-inp" type="text" placeholder="+1 234 567 8900" />
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="client-notes-inp" placeholder="Any notes about this client..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-client">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Client</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ========== PROJECT MODAL ========== -->
+<div class="modal-overlay hidden" id="project-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="proj-modal-title">Add Project</h2>
+      <button class="modal-close" id="close-project-modal">✕</button>
+    </div>
+    <form id="project-form">
+      <div class="form-group">
+        <label>Video Title *</label>
+        <input id="proj-title-inp" type="text" placeholder="e.g. Wedding Highlight Reel" required />
+      </div>
+      <div class="form-group">
+        <label>Client *</label>
+        <select id="proj-client-inp" required><option value="">Select Client</option></select>
+      </div>
+      <div class="form-group">
+        <label>Deadline Date</label>
+        <input id="proj-deadline-inp" type="date" />
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="proj-status-inp">
+          <option value="Pending">Pending</option>
+          <option value="Editing">Editing</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Raw Footage Link (Google Drive)</label>
+        <input id="proj-drive-inp" type="url" placeholder="https://drive.google.com/..." />
+      </div>
+      <div class="form-group">
+        <label>Notes / Instructions</label>
+        <textarea id="proj-notes-inp" placeholder="Client requirements, style notes, etc..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-project">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== CLIENT PORTAL SCREEN ========== -->
+<div id="client-portal-screen" class="hidden">
+  <div class="cp-header">
+    <div class="cp-logo">
+      <div class="logo-icon">🎬</div>
+      <h2>Vid<span>Flow</span> <span class="cp-badge">Client Portal</span></h2>
+    </div>
+    <div class="cp-user">
+      <div class="user-avatar" id="cp-avatar">C</div>
+      <div class="user-info">
+        <div class="user-name" id="cp-name">Client</div>
+        <div class="user-role">Client Portal</div>
+      </div>
+      <button class="logout-btn" id="cp-logout-btn" title="Logout">⏻</button>
+    </div>
+  </div>
+
+  <div class="cp-body">
+    <div class="cp-sidebar">
+      <div class="cp-nav-item active" data-cp="projects">🎬 My Projects</div>
+      <div class="cp-nav-item" data-cp="request">➕ New Request</div>
+      <div class="cp-nav-item" data-cp="chat">💬 Chat with Editor
+        <span class="chat-unread-badge" id="cp-chat-unread-badge" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="cp-main">
+      <!-- My Projects -->
+      <div class="cp-page active" id="cp-page-projects">
+        <div class="page-header">
+          <div>
+            <h1>My Projects</h1>
+            <p>All your video projects and their current status</p>
+          </div>
+        </div>
+        <div id="cp-projects-list" class="projects-list"></div>
+      </div>
+
+      <!-- New Request -->
+      <div class="cp-page" id="cp-page-request">
+        <div class="page-header">
+          <div>
+            <h1>New Project Request</h1>
+            <p>Fill in the details and your editor will be notified</p>
+          </div>
+        </div>
+        <div class="card" style="max-width:560px">
+          <form id="cp-request-form">
+            <div class="form-group">
+              <label>Video Title *</label>
+              <input id="cp-title" type="text" placeholder="e.g. Product Launch Video" required />
+            </div>
+            <div class="form-group">
+              <label>Desired Deadline</label>
+              <input id="cp-deadline" type="date" />
+            </div>
+            <div class="form-group">
+              <label>Raw Footage Link (Google Drive)</label>
+              <input id="cp-drive" type="url" placeholder="https://drive.google.com/..." />
+            </div>
+            <div class="form-group">
+              <label>Notes / Instructions</label>
+              <textarea id="cp-notes" placeholder="Style preferences, references, special instructions..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">🚀 Submit Request</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Chat Page (Client Portal) -->
+      <div class="cp-page" id="cp-page-chat">
+        <div class="page-header">
+          <div>
+            <h1>Chat with Editor</h1>
+            <p>Send messages directly to your video editor</p>
+          </div>
+        </div>
+        <div class="chat-area cp-chat-area">
+          <div class="chat-messages" id="cp-chat-messages"></div>
+          <div class="chat-input-bar">
+            <input id="cp-chat-img-input" type="file" accept="image/*" style="display:none" />
+            <button class="btn-img-attach" onclick="document.getElementById('cp-chat-img-input').click()" title="Send Image">🖼️</button>
+            <input id="cp-chat-input" type="text" placeholder="Type a message..." />
+            <button id="cp-chat-send-btn" class="btn btn-primary btn-sm">Send ➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ==================== FIREBASE INIT ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyDH8LoH8_-SSLmU9PN_w30nb9t-banS-Bs",
+  authDomain: "vidflow-app-11b42.firebaseapp.com",
+  projectId: "vidflow-app-11b42",
+  storageBucket: "vidflow-app-11b42.firebasestorage.app",
+  messagingSenderId: "517756954507",
+  appId: "1:517756954507:web:ea7c09350f6f250e4f318e"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ==================== STATE ====================
+let state = {
+  user: null,
+  clientSession: null,
+  clients: [],
+  projects: [],
+  currentPage: 'dashboard',
+  calendarDate: new Date(),
+  editingClient: null,
+  editingProject: null,
+  clientFilter: null,
+};
+
+// -------- FIRESTORE DATA FUNCTIONS --------
+async function save() {
+  if (!state.user) return;
+  await db.collection('editorData').doc(state.user.id).set({
+    clients: state.clients,
+    projects: state.projects
+  });
+}
+
+async function loadUserData() {
+  const doc = await db.collection('editorData').doc(state.user.id).get();
+  const d = doc.exists ? doc.data() : {};
+  state.clients = d.clients || [];
+  state.projects = d.projects || [];
+}
+
+async function loadEditorData(editorId) {
+  const doc = await db.collection('editorData').doc(editorId).get();
+  const d = doc.exists ? doc.data() : {};
+  state.clients = d.clients || [];
+  state.projects = d.projects || [];
+}
+
+async function saveAsEditor(editorId) {
+  await db.collection('editorData').doc(editorId).set({
+    clients: state.clients,
+    projects: state.projects
+  });
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+
+// ==================== AUTH ====================
+function getCurrentUser() { return JSON.parse(localStorage.getItem('ve_current') || 'null'); }
+function saveCurrentUser(u) { localStorage.setItem('ve_current', JSON.stringify(u)); }
+
+async function auth_register(name, email, password) {
+  const snap = await db.collection('users').where('email', '==', email).get();
+  if (!snap.empty) return { error: 'Email already registered' };
+  const user = { id: uid(), name, email, password, createdAt: new Date().toISOString() };
+  await db.collection('users').doc(user.id).set(user);
+  return { user };
+}
+
+async function auth_login(email, password) {
+  // Check editor accounts
+  const editorSnap = await db.collection('users').where('email', '==', email).where('password', '==', password).get();
+  if (!editorSnap.empty) {
+    const user = editorSnap.docs[0].data();
+    return { user, role: 'editor' };
+  }
+  // Check client portal across all editors
+  const allEditors = await db.collection('users').get();
+  for (const editorDoc of allEditors.docs) {
+    const editorId = editorDoc.id;
+    const dataDoc = await db.collection('editorData').doc(editorId).get();
+    if (!dataDoc.exists) continue;
+    const clients = dataDoc.data().clients || [];
+    const client = clients.find(c => c.email === email && c.portalPass === password);
+    if (client) {
+      return { role: 'client', clientSession: { clientId: client.id, editorId, name: client.name, email: client.email } };
+    }
+  }
+  return { error: 'Invalid email or password' };
+}
+
+// ==================== TOAST ====================
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 2500);
+}
+
+// ==================== RENDER AUTH ====================
+function renderAuth() {
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('app-screen').classList.add('hidden');
+
+  const tabs = document.querySelectorAll('.auth-tab');
+  const loginForm = document.getElementById('login-wrap');
+  const registerForm = document.getElementById('register-wrap');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const which = tab.dataset.tab;
+      loginForm.classList.toggle('hidden', which !== 'login');
+      registerForm.classList.toggle('hidden', which !== 'register');
+      const le = document.getElementById('login-error');
+      const re = document.getElementById('register-error');
+      le.style.display = 'none'; le.textContent = '';
+      re.style.display = 'none'; re.textContent = '';
+    });
+  });
+
+  document.getElementById('login-form-el').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.textContent = 'Signing in...'; btn.disabled = true;
+    const email = document.getElementById('login-email').value.trim();
+    const pass = document.getElementById('login-pass').value;
+    const res = await auth_login(email, pass);
+    btn.textContent = 'Sign In →'; btn.disabled = false;
+    if (res.error) {
+      const el = document.getElementById('login-error');
+      el.textContent = res.error; el.style.display = 'block'; return;
+    }
+    if (res.role === 'client') {
+      state.clientSession = res.clientSession;
+      localStorage.setItem('ve_client_session', JSON.stringify(res.clientSession));
+      await loadEditorData(res.clientSession.editorId);
+      renderClientPortal();
+    } else {
+      state.user = res.user;
+      saveCurrentUser(res.user);
+      await loadUserData();
+      renderApp();
+    }
+  });
+
+  document.getElementById('register-form-el').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.textContent = 'Creating...'; btn.disabled = true;
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const pass = document.getElementById('reg-pass').value;
+    if (!name || !email || !pass) {
+      const el = document.getElementById('register-error');
+      el.textContent = 'All fields required'; el.style.display = 'block';
+      btn.textContent = 'Create Account →'; btn.disabled = false; return;
+    }
+    const res = await auth_register(name, email, pass);
+    btn.textContent = 'Create Account →'; btn.disabled = false;
+    if (res.error) {
+      const el = document.getElementById('register-error');
+      el.textContent = res.error; el.style.display = 'block'; return;
+    }
+    state.user = res.user;
+    saveCurrentUser(res.user);
+    await loadUserData();
+    renderApp();
+  });
+}
+
+// ==================== RENDER APP SHELL ====================
+function renderApp() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.remove('hidden');
+  document.getElementById('client-portal-screen').classList.add('hidden');
+  renderSidebar();
+  navigateTo(state.currentPage);
+}
+
+// ==================== CLIENT PORTAL ====================
+function renderClientPortal() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.add('hidden');
+  document.getElementById('client-portal-screen').classList.remove('hidden');
+
+  const cs = state.clientSession;
+  document.getElementById('cp-name').textContent = cs.name;
+  document.getElementById('cp-avatar').textContent = cs.name[0].toUpperCase();
+
+  document.getElementById('cp-logout-btn').onclick = () => {
+    localStorage.removeItem('ve_client_session');
+    state.clientSession = null; state.clients = []; state.projects = [];
+    renderAuth();
+  };
+
+  // Sidebar nav
+  document.querySelectorAll('.cp-nav-item').forEach(item => {
+    item.onclick = () => {
+      document.querySelectorAll('.cp-nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      const which = item.dataset.cp;
+      document.querySelectorAll('.cp-page').forEach(p => p.classList.toggle('active', p.id === 'cp-page-' + which));
+      if (which === 'projects') renderCPProjects();
+      if (which === 'chat') renderCPChat();
+    };
+  });
+
+  renderCPProjects();
+  updateCPUnreadBadge(cs);
+
+  document.getElementById('cp-request-form').onsubmit = async e => {
+    e.preventDefault();
+    const title = document.getElementById('cp-title').value.trim();
+    const deadline = document.getElementById('cp-deadline').value;
+    const drive = document.getElementById('cp-drive').value.trim();
+    const notes = document.getElementById('cp-notes').value.trim();
+    if (!title) return;
+    state.projects.push({
+      id: uid(), title, clientId: cs.clientId, deadline, drive, notes,
+      status: 'Pending', createdAt: new Date().toISOString(), fromClient: true
+    });
+    await saveAsEditor(cs.editorId);
+    toast('Request submitted! Your editor has been notified ✓', 'success');
+    document.getElementById('cp-title').value = '';
+    document.getElementById('cp-deadline').value = '';
+    document.getElementById('cp-drive').value = '';
+    document.getElementById('cp-notes').value = '';
+    // Switch to projects view
+    document.querySelectorAll('.cp-nav-item').forEach(i => i.classList.toggle('active', i.dataset.cp === 'projects'));
+    document.querySelectorAll('.cp-page').forEach(p => p.classList.toggle('active', p.id === 'cp-page-projects'));
+    renderCPProjects();
+  };
+}
+
+function renderCPProjects() {
+  const cs = state.clientSession;
+  const myProjects = state.projects.filter(p => p.clientId === cs.clientId);
+  const list = document.getElementById('cp-projects-list');
+  if (!myProjects.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🎬</div><h3>No projects yet</h3><p>Submit a new request using the sidebar</p></div>`;
+    return;
+  }
+  myProjects.sort((a, b) => new Date(b.createdAt||0) - new Date(a.createdAt||0));
+  list.innerHTML = myProjects.map(p => {
+    const badgeClass = p.status === 'Pending' ? 'badge-pending' : p.status === 'Editing' ? 'badge-editing' : 'badge-delivered';
+    const driveBtn = p.drive ? `<a href="${esc(p.drive)}" target="_blank" class="drive-link-badge">🔗 Drive</a>` : '';
+    const fromBadge = p.fromClient ? `<span class="cp-request-badge">📤 Your Request</span>` : '';
+    return `<div class="project-card" style="cursor:default">
+      <div class="project-info">
+        <div class="project-title">${esc(p.title)} ${fromBadge}</div>
+        <div class="project-meta">
+          ${p.deadline ? `<span>📅 Due: ${formatDate(p.deadline)}</span>` : ''}
+          ${driveBtn}
+          ${p.notes ? `<span>📝 ${esc(p.notes.slice(0,60))}${p.notes.length>60?'...':''}</span>` : ''}
+        </div>
+      </div>
+      <span class="badge ${badgeClass}">${p.status}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSidebar() {
+  const u = state.user;
+  document.getElementById('user-name').textContent = u.name;
+  document.getElementById('user-email').textContent = u.email;
+  document.getElementById('user-avatar').textContent = u.name[0].toUpperCase();
+  document.getElementById('logout-btn').onclick = () => {
+    localStorage.removeItem('ve_current');
+    state.user = null; state.clients = []; state.projects = [];
+    state.currentPage = 'dashboard';
+    renderAuth();
+  };
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => navigateTo(item.dataset.page));
+  });
+}
+
+function navigateTo(page) {
+  state.currentPage = page;
+  state.clientFilter = null;
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.page === page));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'clients') renderClients();
+  if (page === 'projects') renderProjects();
+  if (page === 'calendar') renderCalendar();
+  if (page === 'chat') renderChat();
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const total_clients = state.clients.length;
+  const total_projects = state.projects.length;
+  const pending = state.projects.filter(p => p.status === 'Pending').length;
+  const editing = state.projects.filter(p => p.status === 'Editing').length;
+  const delivered = state.projects.filter(p => p.status === 'Delivered').length;
+
+  document.getElementById('stat-clients').textContent = total_clients;
+  document.getElementById('stat-projects').textContent = total_projects;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-editing').textContent = editing;
+  document.getElementById('stat-delivered').textContent = delivered;
+  // secondary panel
+  const sp2 = document.getElementById('stat-pending-2');
+  const se2 = document.getElementById('stat-editing-2');
+  const sd2 = document.getElementById('stat-delivered-2');
+  if (sp2) sp2.textContent = pending;
+  if (se2) se2.textContent = editing;
+  if (sd2) sd2.textContent = delivered;
+
+  const today = new Date();
+  const in7 = new Date(today); in7.setDate(today.getDate() + 7);
+  const upcoming = state.projects
+    .filter(p => p.deadline && p.status !== 'Delivered')
+    .map(p => ({ ...p, dl: new Date(p.deadline) }))
+    .filter(p => p.dl >= today)
+    .sort((a, b) => a.dl - b.dl)
+    .slice(0, 8);
+
+  const container = document.getElementById('upcoming-deadlines');
+  if (!upcoming.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><h3>No upcoming deadlines</h3><p>All caught up!</p></div>';
+    return;
+  }
+  container.innerHTML = upcoming.map(p => {
+    const client = state.clients.find(c => c.id === p.clientId);
+    const days = Math.ceil((p.dl - today) / 86400000);
+    const urgency = days <= 2 ? 'urgent' : days <= 5 ? 'soon' : '';
+    const label = days === 0 ? 'Today!' : days === 1 ? 'Tomorrow' : `${days} days`;
+    const badgeClass = days <= 2 ? 'badge-pending' : days <= 5 ? 'badge-editing' : 'badge-purple';
+    return `<div class="deadline-item">
+      <div class="deadline-dot ${urgency}"></div>
+      <div class="deadline-info">
+        <div class="deadline-title">${esc(p.title)}</div>
+        <div class="deadline-meta">${client ? esc(client.name) : 'Unknown'} · ${formatDate(p.deadline)}</div>
+      </div>
+      <span class="badge ${badgeClass}">${label}</span>
+    </div>`;
+  }).join('');
+}
+
+// ==================== CLIENTS ====================
+function renderClients(filterClientId) {
+  const grid = document.getElementById('clients-grid');
+  if (!state.clients.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">👤</div><h3>No clients yet</h3>
+      <p>Click "Add Client" to get started</p></div>`;
+    return;
+  }
+  grid.innerHTML = state.clients.map(c => {
+    const projs = state.projects.filter(p => p.clientId === c.id);
+    const active = projs.filter(p => p.status !== 'Delivered').length;
+    const initials = c.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    return `<div class="client-card" onclick="viewClientProjects('${c.id}')">
+      <div class="client-actions">
+        <button class="icon-btn" onclick="event.stopPropagation();editClient('${c.id}')">✏️</button>
+        <button class="icon-btn delete" onclick="event.stopPropagation();deleteClient('${c.id}')">🗑️</button>
+      </div>
+      <div class="client-avatar">${initials}</div>
+      <div class="client-name">${esc(c.name)}</div>
+      <div class="client-email">${esc(c.email || 'No email')}</div>
+      <div class="client-stats">
+        <div class="client-stat"><strong>${projs.length}</strong> Projects</div>
+        <div class="client-stat"><strong>${active}</strong> Active</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function viewClientProjects(clientId) {
+  state.clientFilter = clientId;
+  navigateTo('projects');
+}
+
+function editClient(id) {
+  const c = state.clients.find(c => c.id === id);
+  state.editingClient = c;
+  document.getElementById('client-modal-title').textContent = 'Edit Client';
+  document.getElementById('client-name-inp').value = c.name;
+  document.getElementById('client-email-inp').value = c.email || '';
+  document.getElementById('client-portal-pass-inp').value = c.portalPass || '';
+  document.getElementById('client-phone-inp').value = c.phone || '';
+  document.getElementById('client-notes-inp').value = c.notes || '';
+  document.getElementById('client-modal').classList.remove('hidden');
+}
+
+function deleteClient(id) {
+  if (!confirm('Delete this client and all their projects?')) return;
+  state.clients = state.clients.filter(c => c.id !== id);
+  state.projects = state.projects.filter(p => p.clientId !== id);
+  save(); renderClients(); toast('Client deleted', 'error');
+  // Also delete chat data
+  db.collection('chats').doc(state.user.id + '_' + id).collection('messages').get()
+    .then(snap => snap.forEach(d => d.ref.delete()));
+}
+
+// ==================== PROJECTS ====================
+function renderProjects() {
+  const page = document.getElementById('page-projects');
+  let projs = [...state.projects];
+  const srch = document.getElementById('proj-search')?.value?.toLowerCase() || '';
+  const statusF = document.getElementById('proj-status-filter')?.value || '';
+  const clientF = state.clientFilter || document.getElementById('proj-client-filter')?.value || '';
+
+  // Breadcrumb
+  const bc = document.getElementById('proj-breadcrumb');
+  if (state.clientFilter) {
+    const cl = state.clients.find(c => c.id === state.clientFilter);
+    bc.innerHTML = `<a onclick="navigateTo('clients')">Clients</a> › ${esc(cl?.name || '')} Projects`;
+    bc.style.display = 'flex';
+  } else {
+    bc.style.display = 'none';
+  }
+
+  // populate client filter
+  const cf = document.getElementById('proj-client-filter');
+  if (cf) {
+    const cur = cf.value;
+    cf.innerHTML = '<option value="">All Clients</option>' +
+      state.clients.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    if (state.clientFilter) cf.value = state.clientFilter;
+  }
+
+  if (srch) projs = projs.filter(p => p.title.toLowerCase().includes(srch) || (p.notes||'').toLowerCase().includes(srch));
+  if (statusF) projs = projs.filter(p => p.status === statusF);
+  if (clientF) projs = projs.filter(p => p.clientId === clientF);
+  projs.sort((a, b) => new Date(a.deadline || '9999') - new Date(b.deadline || '9999'));
+
+  const list = document.getElementById('projects-list');
+  if (!projs.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🎬</div><h3>No projects found</h3><p>Add a project to get started</p></div>`;
+    return;
+  }
+  list.innerHTML = projs.map(p => {
+    const client = state.clients.find(c => c.id === p.clientId);
+    const badgeClass = p.status === 'Pending' ? 'badge-pending' : p.status === 'Editing' ? 'badge-editing' : 'badge-delivered';
+    const today = new Date(); const dl = new Date(p.deadline);
+    const days = p.deadline ? Math.ceil((dl - today) / 86400000) : null;
+    const daysLabel = days !== null ? (days < 0 ? `<span style="color:var(--red)">${Math.abs(days)}d overdue</span>` : days === 0 ? '<span style="color:var(--red)">Due today</span>' : `<span>${days}d left</span>`) : '';
+    const driveBtn = p.drive ? `<a href="${esc(p.drive)}" target="_blank" class="drive-link-badge" onclick="event.stopPropagation()">🔗 Drive</a>` : '';
+    return `<div class="project-card" onclick="openProjectModal('${p.id}')">
+      <div class="project-info">
+        <div class="project-title">${esc(p.title)}</div>
+        <div class="project-meta">
+          <span>👤 ${client ? esc(client.name) : '—'}</span>
+          ${p.deadline ? `<span>📅 ${formatDate(p.deadline)}</span>` : ''}
+          ${daysLabel}
+          ${driveBtn}
+        </div>
+      </div>
+      <div class="project-actions">
+        <span class="badge ${badgeClass}">${p.status}</span>
+        <button class="icon-btn" onclick="event.stopPropagation();editProject('${p.id}')">✏️</button>
+        <button class="icon-btn delete" onclick="event.stopPropagation();deleteProject('${p.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function editProject(id) {
+  const p = state.projects.find(p => p.id === id);
+  state.editingProject = p;
+  fillProjectModal(p);
+  document.getElementById('project-modal').classList.remove('hidden');
+}
+
+function openProjectModal(id) { editProject(id); }
+
+function fillProjectModal(p) {
+  document.getElementById('proj-modal-title').textContent = p ? 'Edit Project' : 'New Project';
+  document.getElementById('proj-title-inp').value = p?.title || '';
+  document.getElementById('proj-deadline-inp').value = p?.deadline || '';
+  document.getElementById('proj-drive-inp').value = p?.drive || '';
+  document.getElementById('proj-notes-inp').value = p?.notes || '';
+  document.getElementById('proj-status-inp').value = p?.status || 'Pending';
+  // Populate client select
+  const cs = document.getElementById('proj-client-inp');
+  cs.innerHTML = '<option value="">Select Client</option>' +
+    state.clients.map(c => `<option value="${c.id}" ${p?.clientId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  if (state.clientFilter && !p) cs.value = state.clientFilter;
+}
+
+async function deleteProject(id) {
+  if (!confirm('Delete this project?')) return;
+  state.projects = state.projects.filter(p => p.id !== id);
+  await save(); renderProjects(); toast('Project deleted', 'error');
+}
+
+// ==================== CALENDAR ====================
+function renderCalendar() {
+  const d = state.calendarDate;
+  const month = d.getMonth(); const year = d.getFullYear();
+  document.getElementById('cal-month-label').textContent =
+    d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  const today = new Date();
+
+  const grid = document.getElementById('cal-grid-body');
+  let cells = '';
+
+  // prev month padding
+  for (let i = firstDay - 1; i >= 0; i--) {
+    cells += `<div class="cal-day other-month"><div class="cal-day-num">${daysInPrev - i}</div></div>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+    const dayProjects = state.projects.filter(p => p.deadline === dateStr);
+    const events = dayProjects.slice(0, 3).map(p => {
+      const today2 = new Date(); const dl = new Date(p.deadline);
+      const isUrgent = dl <= today2;
+      return `<div class="cal-event ${isUrgent ? 'urgent' : ''}" title="${esc(p.title)}">${esc(p.title)}</div>`;
+    }).join('');
+    const more = dayProjects.length > 3 ? `<div class="cal-event">+${dayProjects.length - 3} more</div>` : '';
+    cells += `<div class="cal-day${isToday ? ' today' : ''}">
+      <div class="cal-day-num">${day}</div>
+      ${events}${more}
+    </div>`;
+  }
+
+  // next month padding
+  const remaining = 42 - (firstDay + daysInMonth);
+  for (let i = 1; i <= remaining; i++) {
+    cells += `<div class="cal-day other-month"><div class="cal-day-num">${i}</div></div>`;
+  }
+
+  grid.innerHTML = cells;
+}
+
+// ==================== MODALS ====================
+function setupModals() {
+  // Client modal
+  document.getElementById('add-client-btn').onclick = () => {
+    state.editingClient = null;
+    document.getElementById('client-modal-title').textContent = 'Add Client';
+    document.getElementById('client-name-inp').value = '';
+    document.getElementById('client-email-inp').value = '';
+    document.getElementById('client-portal-pass-inp').value = '';
+    document.getElementById('client-phone-inp').value = '';
+    document.getElementById('client-notes-inp').value = '';
+    document.getElementById('client-modal').classList.remove('hidden');
+  };
+  document.getElementById('close-client-modal').onclick = () => document.getElementById('client-modal').classList.add('hidden');
+  document.getElementById('cancel-client').onclick = () => document.getElementById('client-modal').classList.add('hidden');
+  document.getElementById('client-form').onsubmit = async e => {
+    e.preventDefault();
+    const name = document.getElementById('client-name-inp').value.trim();
+    const email = document.getElementById('client-email-inp').value.trim();
+    const portalPass = document.getElementById('client-portal-pass-inp').value.trim();
+    const phone = document.getElementById('client-phone-inp').value.trim();
+    const notes = document.getElementById('client-notes-inp').value.trim();
+    if (!name || !email) { toast('Name and Email required', 'error'); return; }
+    if (state.editingClient) {
+      Object.assign(state.editingClient, { name, email, portalPass: portalPass || state.editingClient.portalPass, phone, notes });
+      toast('Client updated ✓', 'success');
+    } else {
+      state.clients.push({ id: uid(), name, email, portalPass, phone, notes });
+      toast('Client added ✓', 'success');
+    }
+    await save(); document.getElementById('client-modal').classList.add('hidden');
+    renderClients();
+  };
+
+  // Project modal
+  document.getElementById('add-project-btn').onclick = () => {
+    state.editingProject = null;
+    fillProjectModal(null);
+    document.getElementById('project-modal').classList.remove('hidden');
+  };
+  document.getElementById('close-project-modal').onclick = () => document.getElementById('project-modal').classList.add('hidden');
+  document.getElementById('cancel-project').onclick = () => document.getElementById('project-modal').classList.add('hidden');
+  document.getElementById('project-form').onsubmit = async e => {
+    e.preventDefault();
+    const title = document.getElementById('proj-title-inp').value.trim();
+    const clientId = document.getElementById('proj-client-inp').value;
+    const deadline = document.getElementById('proj-deadline-inp').value;
+    const drive = document.getElementById('proj-drive-inp').value.trim();
+    const notes = document.getElementById('proj-notes-inp').value.trim();
+    const status = document.getElementById('proj-status-inp').value;
+    if (!title || !clientId) { toast('Title and Client required', 'error'); return; }
+    if (state.editingProject) {
+      Object.assign(state.editingProject, { title, clientId, deadline, drive, notes, status });
+      toast('Project updated ✓', 'success');
+    } else {
+      state.projects.push({ id: uid(), title, clientId, deadline, drive, notes, status, createdAt: new Date().toISOString() });
+      toast('Project added ✓', 'success');
+    }
+    await save(); document.getElementById('project-modal').classList.add('hidden');
+    renderProjects(); renderDashboard();
+  };
+
+  // Calendar nav
+  document.getElementById('cal-prev').onclick = () => {
+    state.calendarDate.setMonth(state.calendarDate.getMonth() - 1);
+    renderCalendar();
+  };
+  document.getElementById('cal-next').onclick = () => {
+    state.calendarDate.setMonth(state.calendarDate.getMonth() + 1);
+    renderCalendar();
+  };
+  document.getElementById('cal-today').onclick = () => {
+    state.calendarDate = new Date();
+    renderCalendar();
+  };
+
+  // Search/filter listeners for projects
+  document.getElementById('proj-search').addEventListener('input', renderProjects);
+  document.getElementById('proj-status-filter').addEventListener('change', renderProjects);
+  document.getElementById('proj-client-filter').addEventListener('change', () => {
+    state.clientFilter = document.getElementById('proj-client-filter').value;
+    renderProjects();
+  });
+
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.querySelectorAll('[id$="-modal"]').forEach(m => m.closest('.modal-overlay') === overlay && overlay.classList.add('hidden'));
+    });
+  });
+}
+
+// ==================== CHAT ====================
+function chatColRef(editorId, clientId) {
+  return db.collection('chats').doc(editorId + '_' + clientId).collection('messages');
+}
+
+async function getChatMessages(editorId, clientId) {
+  const snap = await chatColRef(editorId, clientId).orderBy('timestamp').get();
+  return snap.docs.map(d => d.data());
+}
+
+async function sendChatMessage(editorId, clientId, sender, senderName, text) {
+  if (!text.trim()) return;
+  await chatColRef(editorId, clientId).add({
+    id: uid(), sender, senderName, text: text.trim(),
+    timestamp: new Date().toISOString(), read: false
+  });
+}
+
+async function getUnreadCount(editorId, clientId, forSide) {
+  const snap = await chatColRef(editorId, clientId)
+    .where('read', '==', false).where('sender', '!=', forSide).get();
+  return snap.size;
+}
+
+async function markAllRead(editorId, clientId, myRole) {
+  const snap = await chatColRef(editorId, clientId)
+    .where('read', '==', false).where('sender', '!=', myRole).get();
+  const batch = db.batch();
+  snap.docs.forEach(d => batch.update(d.ref, { read: true }));
+  await batch.commit();
+}
+
+let chatUnsubscribe = null; // store real-time listener cleanup
+
+function formatChatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderChatBubbles(msgs, myRole, container) {
+  if (!msgs.length) {
+    container.innerHTML = `<div class="chat-empty-state"><div class="empty-icon">💬</div><h3>No messages yet</h3><p>Say hello!</p></div>`;
+    return;
+  }
+  let lastDate = '';
+  container.innerHTML = msgs.map(m => {
+    const isMe = m.sender === myRole;
+    const d = new Date(m.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    let dateDivider = '';
+    if (d !== lastDate) { lastDate = d; dateDivider = `<div class="chat-date-divider">${d}</div>`; }
+    // image or text
+    const content = m.image
+      ? `<img src="${m.image}" class="chat-img-bubble" onclick="window.open(this.src,'_blank')" alt="image" />`
+      : `<div class="chat-bubble">${esc(m.text)}</div>`;
+    return `${dateDivider}<div class="chat-bubble-wrap ${isMe ? 'me' : 'them'}">
+      <div class="chat-sender">${esc(m.senderName)}</div>
+      ${content}
+      <div class="chat-time">${formatChatTime(m.timestamp)}</div>
+    </div>`;
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function sendImageMessage(editorId, clientId, sender, senderName, file, onDone) {
+  const MAX = 1.5 * 1024 * 1024;
+  if (file.size > MAX) {
+    toast('Image too large! Max 1.5MB. Use Google Drive link instead.', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async e => {
+    await chatColRef(editorId, clientId).add({
+      id: uid(), sender, senderName, image: e.target.result,
+      timestamp: new Date().toISOString(), read: false
+    });
+    onDone([]);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- EDITOR CHAT ----
+let activeChatClientId = null;
+
+async function renderChat() {
+  const editorId = state.user.id;
+  const clientList = document.getElementById('chat-client-list');
+  if (!state.clients.length) {
+    clientList.innerHTML = `<div style="padding:20px;color:var(--text-muted);font-size:13px">No clients yet. Add clients first.</div>`;
+    return;
+  }
+  // Render client list with async unread counts
+  const items = await Promise.all(state.clients.map(async c => {
+    const unread = await getUnreadCount(editorId, c.id, 'editor');
+    const msgs = await getChatMessages(editorId, c.id);
+    const last = msgs.length ? (msgs[msgs.length-1].image ? '🖼️ Image' : msgs[msgs.length-1].text) : 'No messages yet';
+    const initials = c.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+    const isActive = c.id === activeChatClientId;
+    return `<div class="chat-client-item ${isActive ? 'active' : ''}" onclick="openChatWith('${c.id}')">
+      <div class="client-avatar" style="width:36px;height:36px;border-radius:50%;font-size:14px;margin-bottom:0">${initials}</div>
+      <div class="chat-client-info">
+        <div class="chat-client-name">${esc(c.name)}</div>
+        <div class="chat-client-preview">${esc(last.slice(0,30))}${last.length>30?'...':''}</div>
+      </div>
+      ${unread ? `<span class="chat-unread-badge">${unread}</span>` : ''}
+    </div>`;
+  }));
+  clientList.innerHTML = items.join('');
+  if (activeChatClientId) openChatWith(activeChatClientId);
+}
+
+function openChatWith(clientId) {
+  if (!state.user) return;
+  const editorId = state.user.id;
+  activeChatClientId = clientId;
+  const client = state.clients.find(c => c.id === clientId);
+  if (!client) return;
+
+  document.getElementById('chat-empty-state').style.display = 'none';
+  const chatActive = document.getElementById('chat-active');
+  chatActive.style.display = 'flex'; chatActive.style.flexDirection = 'column'; chatActive.style.height = '100%';
+
+  const initials = client.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('chat-header').innerHTML =
+    `<div class="client-avatar" style="width:32px;height:32px;border-radius:50%;font-size:13px;margin-bottom:0">${initials}</div>
+     <div><div class="chat-header-name">${esc(client.name)}</div><div class="chat-header-status">● Active</div></div>`;
+
+  // Unsubscribe previous listener
+  if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+
+  // Real-time listener
+  markAllRead(editorId, clientId, 'editor');
+  chatUnsubscribe = chatColRef(editorId, clientId).orderBy('timestamp')
+    .onSnapshot(snap => {
+      const msgs = snap.docs.map(d => d.data());
+      renderChatBubbles(msgs, 'editor', document.getElementById('chat-messages'));
+      markAllRead(editorId, clientId, 'editor');
+    });
+
+  document.querySelectorAll('.chat-client-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('onclick')?.includes(clientId));
+  });
+
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send-btn');
+  const imgInput = document.getElementById('chat-img-input');
+  input.onkeydown = e => { if (e.key === 'Enter') sendBtn.click(); };
+  imgInput.onchange = () => {
+    const file = imgInput.files[0]; if (!file) return;
+    sendImageMessage(editorId, clientId, 'editor', state.user.name, file, () => {});
+    imgInput.value = '';
+  };
+  sendBtn.onclick = async () => {
+    const text = input.value.trim(); if (!text) return;
+    input.value = '';
+    await sendChatMessage(editorId, clientId, 'editor', state.user.name, text);
+  };
+}
+
+function updateGlobalUnreadBadge(editorId) {
+  // Async update - fire and forget
+  Promise.all(state.clients.map(c => getUnreadCount(editorId, c.id, 'editor')))
+    .then(counts => {
+      const total = counts.reduce((a, b) => a + b, 0);
+      const badge = document.getElementById('chat-unread-badge');
+      if (badge) { badge.textContent = total; badge.style.display = total > 0 ? 'inline-flex' : 'none'; }
+    });
+}
+
+// ---- CLIENT PORTAL CHAT ----
+function renderCPChat() {
+  const cs = state.clientSession;
+  if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+  markAllRead(cs.editorId, cs.clientId, 'client');
+
+  // Real-time listener for client
+  chatUnsubscribe = chatColRef(cs.editorId, cs.clientId).orderBy('timestamp')
+    .onSnapshot(snap => {
+      const msgs = snap.docs.map(d => d.data());
+      renderChatBubbles(msgs, 'client', document.getElementById('cp-chat-messages'));
+      markAllRead(cs.editorId, cs.clientId, 'client');
+    });
+
+  const input = document.getElementById('cp-chat-input');
+  const sendBtn = document.getElementById('cp-chat-send-btn');
+  const imgInput = document.getElementById('cp-chat-img-input');
+  input.onkeydown = e => { if (e.key === 'Enter') sendBtn.click(); };
+  imgInput.onchange = () => {
+    const file = imgInput.files[0]; if (!file) return;
+    sendImageMessage(cs.editorId, cs.clientId, 'client', cs.name, file, () => {});
+    imgInput.value = '';
+  };
+  sendBtn.onclick = async () => {
+    const text = input.value.trim(); if (!text) return;
+    input.value = '';
+    await sendChatMessage(cs.editorId, cs.clientId, 'client', cs.name, text);
+  };
+}
+
+function updateCPUnreadBadge(cs) {
+  getUnreadCount(cs.editorId, cs.clientId, 'client').then(unread => {
+    const badge = document.getElementById('cp-chat-unread-badge');
+    if (badge) { badge.textContent = unread; badge.style.display = unread > 0 ? 'inline-flex' : 'none'; }
+  });
+}
+
+// ==================== HELPERS ====================
+function esc(s) {
+  return String(s || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', async () => {
+  setupModals();
+  // Check for client session first
+  const clientSess = JSON.parse(localStorage.getItem('ve_client_session') || 'null');
+  if (clientSess) {
+    state.clientSession = clientSess;
+    await loadEditorData(clientSess.editorId);
+    renderClientPortal();
+    return;
+  }
+  // Then check editor session
+  const saved = getCurrentUser();
+  if (saved) {
+    state.user = saved;
+    await loadUserData();
+    renderApp();
+  } else {
+    renderAuth();
+  }
+});
+
+</script>
+
+</body>
+</html>
